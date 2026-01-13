@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../data/models/diary.dart';
+import '../../data/repositories/diary_repository.dart';
 
 class DiaryWriteScreen extends StatefulWidget {
   const DiaryWriteScreen({super.key});
@@ -9,6 +11,8 @@ class DiaryWriteScreen extends StatefulWidget {
 
 class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
   final TextEditingController _contentController = TextEditingController();
+  final DiaryRepository _repository = DiaryRepository();
+
   String _selectedWeather = '☀️';
   TimeOfDay _bedTime = const TimeOfDay(hour: 23, minute: 0);
   TimeOfDay _wakeUpTime = const TimeOfDay(hour: 7, minute: 0);
@@ -29,6 +33,35 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
     }
   }
 
+  Future<void> _saveDiary() async {
+    if (_contentController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('일기 내용을 입력해 주세요.')),
+      );
+      return;
+    }
+
+    final newDiary = Diary(
+      date: DateTime.now().toString().split(' ')[0],
+      weather: _selectedWeather,
+      bedtime: '${_bedTime.hour}:${_bedTime.minute}',
+      wakeup: '${_wakeUpTime.hour}:${_wakeUpTime.minute}',
+      content: _contentController.text,
+    );
+
+    try {
+      await _repository.saveDiaryWithTodos(newDiary, _tempTodos);
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('오늘의 아보카도가 저장되었습니다.')),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      print('저장 중 오류 발생: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -38,10 +71,8 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
         backgroundColor: const Color(0xFFCCD5AE),
         actions: [
           IconButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            icon: const Icon(Icons.check),
+          onPressed: _saveDiary,
+          icon: const Icon(Icons.check),
           ),
         ],
       ),
@@ -58,21 +89,29 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
             _buildSleepPicker(context),
             const SizedBox(height: 20),
 
+            _buildSectionTitle('할 일 목록'),
+            _buildTodoSection(),
+            const SizedBox(height: 20),
+
             _buildSectionTitle('오늘의 이야기'),
-            TextField(
-              controller: _contentController,
-              maxLines: 10,
-              decoration: InputDecoration(
-                hintText: '오늘 하루는 어땠나요?',
-                fillColor: const Color(0xFFFAEDCD),
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
+            _buildJournalField()
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildJournalField() {
+    return TextField(
+      controller: _contentController,
+      maxLines: 10,
+      decoration: InputDecoration(
+        hintText: '오늘 하루는 어땠나요?',
+        fillColor: const Color(0xFFFAEDCD),
+        filled: true,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
       ),
     );
@@ -165,7 +204,7 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
   }
 
   Widget _buildWeatherPicker() {
-    List<String> weathers = ['☀️', '☁️', '🌦️', '🌧️', '❄️'];
+    List<String> weathers = ['☀️', '☁️', '🌧️', '❄️'];
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: weathers.map((w) {
@@ -173,10 +212,12 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
           onTap: () => setState(() => _selectedWeather = w),
           child: Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: _selectedWeather == w ? const Color(0xFFE9EDC9) : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-            ),
+              decoration: BoxDecoration(
+                color: _selectedWeather == w
+                    ? const Color(0xFFE9EDC9) // 선택 시 연그린
+                    : const Color(0xFFFAEDCD).withValues(alpha: 0.5), // 미선택 시 아주 연한 베이지
+                shape: BoxShape.circle, // 사각형 대신 원형으로!
+              ),
             child: Text(w, style: const TextStyle(fontSize: 30)),
           ),
         );
