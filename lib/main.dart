@@ -1,3 +1,4 @@
+import 'package:avocado_diary/views/diary/diary_write_screen.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -54,23 +55,20 @@ class MainDashboard extends StatefulWidget {
 class _MainDashboardState extends State<MainDashboard> {
   int _selectedIndex = 0;
 
-  // 화면 이동을 위한 샘플 리스트 (나중에 views 폴더의 파일들로 교체됩니다)
   final List<Widget> _pages = [
-    const Center(child: Text('대시보드 (홈)')),
-    const Center(child: Text('일기 쓰기')),
-    const Center(child: Text('기록 목록')),
+    const Center(child: Text('여기는 홈 대시보드입니다 🥑')),
+    const DiaryWriteScreen(), // 작성 화면 연결
+    const Center(child: Text('기록 목록 페이지입니다')),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Avocadiary'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
+      // Scaffold의 나머지 설정은 기존과 동일합니다
+      body: IndexedStack( // 페이지 상태 유지를 위해 IndexedStack 사용 권장
+        index: _selectedIndex,
+        children: _pages,
       ),
-      body: _pages[_selectedIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: (index) {
